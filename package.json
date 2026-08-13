@@ -1,0 +1,50 @@
+{
+  "name": "@menger-8/dsh-gateway-presets",
+  "description": "Gateway compat presets for DeepSeek Harness: pin openai-completions dialect facts by endpoint hostname (Volcengine Ark shipped, empirically verified)",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/index.d.ts"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "llm",
+    "gateway",
+    "openai-compatible",
+    "volcengine-ark"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=0.1",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.1",
+    "@deepseek-ai/schemastery": ">=0.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^0.1",
+    "@deepseek-ai/dsh-llm-pi-ai": "^0.1",
+    "@deepseek-ai/schemastery": "^0.1",
+    "tsdown": "^0.10",
+    "typescript": "^5.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Menger-8/dsh-gateway-presets.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
