@@ -4,9 +4,11 @@
 
 Gateway compat presets for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): a community plugin that provides the optional `llm-gateway-compat-presets` service of `dsh-llm-pi-ai`, seeded with **empirically verified** `openai-completions` compatibility facts about third-party gateways that pi-ai's URL-derived detection cannot learn. Point a provider at a known gateway and the dialect facts apply themselves — no core change, no hand-written `compat` block.
 
+It is a **general** gateway-compatibility layer, not a one-endpoint patch: the registry pins any subset of the nine compat switches for any hostname pattern, and the shipped set is data anyone can extend with a probe result. Volcengine Ark is simply the first verified entry.
+
 ## The problem this solves
 
-OpenAI-compatible gateways disagree on a small surface of protocol facts that pi-ai guesses from the endpoint URL: the system role (`system` vs `developer`), the reasoning dialect, the output-cap field, and the replay rules. A private gateway's URL says nothing, so the guess is wrong often enough to matter. The shipped example: **Volcengine Ark rejects the `developer` role outright**, so any reasoning model pointed at it fails every request with a 400 until the role fact is pinned — which is exactly what the built-in `*.volces.com` preset does.
+OpenAI-compatible gateways disagree on a small surface of protocol facts that pi-ai guesses from the endpoint URL: the system role (`system` vs `developer`), the reasoning dialect, the output-cap field, and the replay rules. A private gateway's URL says nothing, so the guess is wrong often enough to matter. The shipped example: **Volcengine Ark rejects the `developer` role outright**, so any reasoning model pointed at it fails every request with a 400 until the role fact is pinned — which is exactly what the built-in `*.volces.com` preset does. Every other gateway gets the same treatment through a one-line data contribution.
 
 ## Installation
 
@@ -24,6 +26,8 @@ Mount it beside the pi-ai adapter in your `cordis.yml` (or any composition patch
 Then declare the models' thinking levels in your `llm-pi-ai:` settings section as usual (`reasoningEfforts`); the preset supplies the endpoint facts. Full walkthrough: see [CONTRIBUTING](#contributing) and the [DeepSeek Harness docs](https://github.com/deepseek-ai/deepseek-harness).
 
 ## The shipped set
+
+The shipped set is intentionally small: every entry must be probe-verified before landing. Contribute the gateways you own or use — see [Contributing](#contributing).
 
 | Hostname pattern | Facts | Evidence |
 |---|---|---|

@@ -4,9 +4,11 @@
 
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的网关 compat 预设：一个提供 `dsh-llm-pi-ai` 可选服务 `llm-gateway-compat-presets` 的社区插件，内置**经实测**的第三方网关 `openai-completions` 兼容事实——那些 pi-ai 的 URL 检测学不到的东西。把提供方指向已知网关，方言事实自动生效——无需改核心、无需手写 `compat` 块。
 
+这是**通用**的网关兼容层，不是某个端点的补丁：注册表可为任意主机名模式钉住九个 compat 开关的任意子集，内置集合是任何人都能凭一次探测结果扩展的数据。火山方舟只是第一个经核实的条目。
+
 ## 它解决什么问题
 
-OpenAI 兼容网关在一小批协议事实上各说各话，而 pi-ai 一律从端点 URL 猜：系统角色（`system` 还是 `developer`）、推理方言、输出上限字段、回放规则。私有网关的 URL 什么也说明不了，所以经常猜错。出厂示例：**火山方舟彻底拒绝 `developer` 角色**，指向它的任何推理模型都会每个请求 400，直到角色事实被钉住——内置的 `*.volces.com` 预设干的就是这件事。
+OpenAI 兼容网关在一小批协议事实上各说各话，而 pi-ai 一律从端点 URL 猜：系统角色（`system` 还是 `developer`）、推理方言、输出上限字段、回放规则。私有网关的 URL 什么也说明不了，所以经常猜错。出厂示例：**火山方舟彻底拒绝 `developer` 角色**，指向它的任何推理模型都会每个请求 400，直到角色事实被钉住——内置的 `*.volces.com` 预设干的就是这件事。其他任何网关都可以通过一行数据贡献得到同样待遇。
 
 ## 安装
 
@@ -24,6 +26,8 @@ pnpm add @menger-8/dsh-gateway-presets
 然后在 `llm-pi-ai:` settings 分节里照常声明模型的思考档位（`reasoningEfforts`）；端点事实由预设提供。完整教程见 [CONTRIBUTING](#contributing) 与 [DeepSeek Harness 文档](https://github.com/deepseek-ai/deepseek-harness)。
 
 ## 内置集合
+
+内置集合刻意保持精简：每条条目都必须先经探测证实。欢迎贡献你拥有或使用的网关——见 [贡献](#contributing)。
 
 | 主机名模式 | 事实 | 依据 |
 |---|---|---|

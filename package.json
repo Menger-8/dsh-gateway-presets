@@ -1,6 +1,6 @@
 {
   "name": "@menger-8/dsh-gateway-presets",
-  "description": "Gateway compat presets for DeepSeek Harness: pin openai-completions dialect facts by endpoint hostname (Volcengine Ark shipped, empirically verified)",
+  "description": "Gateway compat presets for DeepSeek Harness: pin openai-completions dialect facts by endpoint hostname, so ANY third-party gateway works out of the box (Volcengine Ark shipped as the first entry)",
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
