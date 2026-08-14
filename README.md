@@ -10,6 +10,22 @@ It is a **general** gateway-compatibility layer, not a one-endpoint patch: the r
 
 OpenAI-compatible gateways disagree on a small surface of protocol facts that pi-ai guesses from the endpoint URL: the system role (`system` vs `developer`), the reasoning dialect, the output-cap field, and the replay rules. A private gateway's URL says nothing, so the guess is wrong often enough to matter. The shipped example: **Volcengine Ark rejects the `developer` role outright**, so any reasoning model pointed at it fails every request with a 400 until the role fact is pinned — which is exactly what the built-in `*.volces.com` preset does. Every other gateway gets the same treatment through a one-line data contribution.
 
+## Requirements
+
+This plugin provides the `llm-gateway-compat-presets` service. It only takes effect in a DeepSeek Harness build whose `dsh-llm-pi-ai` **consumes** that service — that is, the [Menger-8 fork](https://github.com/Menger-8/deepseek-harness) today, and upstream once the [Discussion #564](https://github.com/deepseek-ai/deepseek-harness/discussions/564) lands. Stock upstream builds ignore the service, so installing this package into them changes nothing. The plugin also composes with any future build that ships the same seam.
+
+Use it today with the fork:
+
+```sh
+git clone https://github.com/Menger-8/deepseek-harness.git
+cd deepseek-harness
+pnpm install
+pnpm run build
+pnpm dsh web
+```
+
+(The fork's shipped composition already mounts a gateway-presets provider, so the standalone package is only needed when you want to compose your own preset set.)
+
 ## Installation
 
 ```sh

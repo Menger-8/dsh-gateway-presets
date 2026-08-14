@@ -10,6 +10,22 @@
 
 OpenAI 兼容网关在一小批协议事实上各说各话，而 pi-ai 一律从端点 URL 猜：系统角色（`system` 还是 `developer`）、推理方言、输出上限字段、回放规则。私有网关的 URL 什么也说明不了，所以经常猜错。出厂示例：**火山方舟彻底拒绝 `developer` 角色**，指向它的任何推理模型都会每个请求 400，直到角色事实被钉住——内置的 `*.volces.com` 预设干的就是这件事。其他任何网关都可以通过一行数据贡献得到同样待遇。
 
+## 使用前提
+
+本插件提供 `llm-gateway-compat-presets` 服务。它只在 `dsh-llm-pi-ai` **消费**该服务的 DeepSeek Harness 构建中生效——今天即 [Menger-8 fork](https://github.com/Menger-8/deepseek-harness)，上游则待 [Discussion #564](https://github.com/deepseek-ai/deepseek-harness/discussions/564) 落地。原版上游构建会忽略该服务，装上去没有任何效果。插件同样兼容未来任何内置同一缝隙的构建。
+
+现在就用 fork：
+
+```sh
+git clone https://github.com/Menger-8/deepseek-harness.git
+cd deepseek-harness
+pnpm install
+pnpm run build
+pnpm dsh web
+```
+
+（fork 的出厂组合已经挂载了网关预设提供方，只有想自己组合预设集合时才需要独立包。）
+
 ## 安装
 
 ```sh
