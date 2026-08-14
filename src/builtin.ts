@@ -5,19 +5,16 @@
  * preference.
  *
  * Contribute a gateway in three steps:
- *   1. Run `tools/probe-gateway.ps1 -BaseUrl <endpoint> -KeyRef <KEY_NAME>`
- *      against the gateway (the key must exist in your DSH credentials file);
- *   2. Keep only the facts the probe proves (a 400 on the developer-role
- *      request means `supportsDeveloperRole: false`; accepted efforts become
- *      the offered levels);
+ *   1. Run `tools/probe-gateway.ps1 -BaseUrl <endpoint> -KeyRef <KEY_NAME>`;
+ *   2. Keep only the facts the probe proves;
  *   3. Add one entry below and name the evidence in its comment, then open a
  *      pull request.
  */
 
-import type { PiAiCompatProfile } from '@deepseek-ai/dsh-llm-pi-ai'
+import type { GatewayCompat } from './compat.ts'
 
 /** The gateway compat presets this plugin ships, keyed by hostname pattern. */
-export const BUILTIN_GATEWAY_PRESETS: Readonly<Record<string, PiAiCompatProfile>> = {
+export const BUILTIN_GATEWAY_PRESETS: Readonly<Record<string, GatewayCompat>> = {
   // Volcengine Ark (火山方舟) OpenAI-compatible coding endpoints reject the
   // `developer` system role — only `system`/`assistant`/`user`/`tool` are
   // accepted — while their reasoning models keep thinking enabled by default

@@ -30,13 +30,19 @@
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=0.1",
+    "@deepseek-ai/dsh-credentials": ">=0.1",
+    "@deepseek-ai/dsh-llm": ">=0.1",
     "@deepseek-ai/dsh-llm-pi-ai": ">=0.1",
-    "@deepseek-ai/schemastery": ">=0.1"
+    "@deepseek-ai/schemastery": ">=0.1",
+    "@earendil-works/pi-ai": ">=0.82"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^0.1",
+    "@deepseek-ai/dsh-credentials": "^0.1",
+    "@deepseek-ai/dsh-llm": "^0.1",
     "@deepseek-ai/dsh-llm-pi-ai": "^0.1",
     "@deepseek-ai/schemastery": "^0.1",
+    "@earendil-works/pi-ai": "^0.82",
     "tsdown": "^0.10",
     "typescript": "^5.7"
   },

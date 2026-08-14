@@ -1,94 +1,97 @@
 # dsh-gateway-presets
 
-[English](README.md) | [中文](README.zh.md)
+English | [中文](README.zh.md)
 
-Gateway compat presets for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): a community plugin that provides the optional `llm-gateway-compat-presets` service of `dsh-llm-pi-ai`, seeded with **empirically verified** `openai-completions` compatibility facts about third-party gateways that pi-ai's URL-derived detection cannot learn. Point a provider at a known gateway and the dialect facts apply themselves — no core change, no hand-written `compat` block.
+**Third-party gateways in DeepSeek Harness, with thinking intensity that just works.**
 
-It is a **general** gateway-compatibility layer, not a one-endpoint patch: the registry pins any subset of the nine compat switches for any hostname pattern, and the shipped set is data anyone can extend with a probe result. Volcengine Ark is simply the first verified entry.
+## The problem we solve
 
-## The problem this solves
+When you connect a third-party gateway (Volcengine Ark, relays, self-hosted servers…) to DeepSeek Harness, two things go wrong:
 
-OpenAI-compatible gateways disagree on a small surface of protocol facts that pi-ai guesses from the endpoint URL: the system role (`system` vs `developer`), the reasoning dialect, the output-cap field, and the replay rules. A private gateway's URL says nothing, so the guess is wrong often enough to matter. The shipped example: **Volcengine Ark rejects the `developer` role outright**, so any reasoning model pointed at it fails every request with a 400 until the role fact is pinned — which is exactly what the built-in `*.volces.com` preset does. Every other gateway gets the same treatment through a one-line data contribution.
+1. **You cannot select thinking intensity** — the picker has no reasoning-level option at all;
+2. If you configure it by hand to force the option on, **every request fails with 400**, for example:
+   ```json
+   {"message":"... messages[0].role: unknown variant `developer`, expected one of `system`, `user`, `assistant`, `tool`"}
+   ```
 
-## Requirements
+**Why, in one sentence**: every gateway speaks its own dialect (system role `system` vs `developer`, reasoning-parameter format, output-cap field, …), and the harness can only guess from the URL — a private gateway's URL says nothing, so it either withholds the option or sends the wrong parameters.
 
-This plugin provides the `llm-gateway-compat-presets` service. It only takes effect in a DeepSeek Harness build whose `dsh-llm-pi-ai` **consumes** that service — that is, the [Menger-8 fork](https://github.com/Menger-8/deepseek-harness) today, and upstream once the [Discussion #564](https://github.com/deepseek-ai/deepseek-harness/discussions/564) lands. Stock upstream builds ignore the service, so installing this package into them changes nothing. The plugin also composes with any future build that ships the same seam.
+**Our solution**: one plugin with a hostname-keyed "gateway dialect table" plus per-model thinking-level declarations. Install it, mount it, write down your gateway — **thinking intensity becomes selectable and works**. Volcengine Ark is the first probe-verified entry; any other gateway joins as **one line of data** after a run of the bundled probe tool.
 
-Use it today with the fork:
-
-```sh
-git clone https://github.com/Menger-8/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
-```
-
-(The fork's shipped composition already mounts a gateway-presets provider, so the standalone package is only needed when you want to compose your own preset set.)
-
-## Installation
+## Quick start
 
 ```sh
 pnpm add @menger-8/dsh-gateway-presets
 ```
 
-Mount it beside the pi-ai adapter in your `cordis.yml` (or any composition patch layer):
-
-```yaml
-- id: gateway-presets
-  name: '@menger-8/dsh-gateway-presets'
-```
-
-Then declare the models' thinking levels in your `llm-pi-ai:` settings section as usual (`reasoningEfforts`); the preset supplies the endpoint facts. Full walkthrough: see [CONTRIBUTING](#contributing) and the [DeepSeek Harness docs](https://github.com/deepseek-ai/deepseek-harness).
-
-## The shipped set
-
-The shipped set is intentionally small: every entry must be probe-verified before landing. Contribute the gateways you own or use — see [Contributing](#contributing).
-
-| Hostname pattern | Facts | Evidence |
-|---|---|---|
-| `*.volces.com` | `supportsDeveloperRole: false` | Volcengine Ark OpenAI-compatible coding endpoints reject the `developer` role (`system`/`assistant`/`user`/`tool` only), while their reasoning models accept `reasoning_effort` in the OpenAI dialect — which detection already guesses — so the role is the one fact the URL gets wrong. Probed 2026-08-14 with `tools/probe-gateway.ps1`. |
-
-## Configuration
+Mount the plugin in your `cordis.yml` and declare your gateway:
 
 ```yaml
 - id: gateway-presets
   name: '@menger-8/dsh-gateway-presets'
   config:
-    presets:
-      # Replaces the shipped entry for the same hostname pattern.
-      '*.volces.com':
-        supportsDeveloperRole: false
-        supportsStore: true
-      # Adds one for a private gateway.
-      'gateway.example.com':
-        thinkingFormat: deepseek
-        supportsReasoningEffort: true
+    providers:
+      my-gateway:
+        baseURL: https://ark.cn-beijing.volces.com/api/coding/v3
+        apiKeyEnv: MY_GATEWAY_API_KEY
+        models:
+          - id: deepseek-v4-flash-ga-260731
+            reasoningEfforts:
+              off: null
+              high: high
+              max: max
 ```
 
-Preset values carry the same fields as the profile's `compat` block: `thinkingFormat`, `supportsReasoningEffort`, `supportsStore`, `supportsDeveloperRole`, `maxTokensField`, `requiresToolResultName`, `requiresAssistantAfterToolResult`, `requiresThinkingAsText`, `requiresReasoningContentOnAssistantMessages`.
+Start `dsh web` as usual — pick a model under your gateway and the reasoning levels (Off/High/Max) are right there.
 
-## The seam
+## How it works
 
-- `register(hostname, compat)` — one preset for a bare hostname or a `*.suffix` pattern (subdomains only). Duplicates fail loud; the returned disposer removes it.
-- `match(baseURL)` — the most specific preset matching the endpoint: exact hostnames beat wildcards, longer suffixes beat shorter ones.
-- `revision` — bumped on every registration and disposal, so the consuming adapter keys its memoization on the live registry.
+- **Dialect table (presets)**: hostname-keyed facts over nine compat switches — `supportsDeveloperRole` (`developer` vs `system` role), `thinkingFormat` (reasoning parameter format), `maxTokensField` (output-cap field), and more. `*.volces.com` ships pre-verified (Ark rejects the `developer` role); `config.presets` extends or replaces entries.
+- **Per-model levels (reasoningEfforts)**: you declare the levels a model offers, the plugin opens the picker, and requests go out in the correct dialect.
+- **No core changes required**: the plugin registers its own pi-ai adapter into the harness LLM seam, so stock DeepSeek Harness works as-is (see "Requirements").
 
-Plugins may provide their own registry via `ctx.provide(LLM_GATEWAY_COMPAT_PRESETS, registry)` instead of mounting this one. Presets pin compat facts only — reasoning levels remain each model's `reasoningEfforts` capability.
+## Configuration reference
 
-## Contributing
+```yaml
+- id: gateway-presets
+  name: '@menger-8/dsh-gateway-presets'
+  config:
+    presets:                 # add/replace dialect facts by hostname
+      'gateway.example.com':
+        supportsDeveloperRole: false
+        thinkingFormat: deepseek
+    providers:               # gateway routes this plugin owns
+      my-gateway:
+        displayName: My Gateway
+        baseURL: https://gateway.example.com/v1
+        apiKeyEnv: MY_GATEWAY_API_KEY      # credential reference, resolved via the credentials service
+        models:
+          - id: think-model
+            name: Think Model
+            reasoningEfforts:
+              off: null
+              high: high
+              max: max
+```
 
-A preset is a data contribution. Three steps:
+The nine dialect switches: `thinkingFormat`, `supportsReasoningEffort`, `supportsStore`, `supportsDeveloperRole`, `maxTokensField`, `requiresToolResultName`, `requiresAssistantAfterToolResult`, `requiresThinkingAsText`, `requiresReasoningContentOnAssistantMessages`.
 
-1. Run the probe against the gateway:
+## Contribute a gateway
+
+Three steps: one probe run, one data entry.
+
+1. Run the probe (the key lives in `$DSH_HOME/.credentials.yaml`; the script never prints it):
    ```powershell
-   powershell -File tools/probe-gateway.ps1 -BaseUrl https://<gateway>/v1 -KeyRef <YOUR_KEY_NAME>
+   powershell -File tools/probe-gateway.ps1 -BaseUrl https://<gateway>/v1 -KeyRef <KEY_NAME>
    ```
-   (the key must exist in your `$DSH_HOME/.credentials.yaml`; the script never prints it)
-2. Keep only what the probe proves: accepted efforts become the offered levels; a 400 on the developer-role request means `supportsDeveloperRole: false`; a refused OpenAI dialect that answers with `thinking.type` means `thinkingFormat: deepseek`.
+2. Keep only what the probe proves: a 400 on the developer-role request means `supportsDeveloperRole: false`; the OpenAI dialect refused while `thinking.type` answers means `thinkingFormat: deepseek`; accepted efforts become the declarable levels.
 3. Add the entry to `src/builtin.ts` with the evidence named in its comment, and open a pull request.
 
-The probe output template is also the answer to "what does this gateway actually support?" — share it in the PR description.
+The probe output doubles as the answer to "what does this gateway actually support?" — paste it into the PR description.
+
+## Requirements
+
+The plugin ships its own adapter, so **stock DeepSeek Harness works with no core patches**. On builds that consume the `llm-gateway-compat-presets` service (such as the [Menger-8 fork](https://github.com/Menger-8/deepseek-harness)), it additionally provides that service and interoperates with the core preset mechanism; upstream adoption is tracked in [Discussion #564](https://github.com/deepseek-ai/deepseek-harness/discussions/564).
 
 ## License
 

@@ -1,22 +1,28 @@
 /**
- * Hostname-keyed gateway-compat preset registry for DeepSeek Harness: the
- * implementation behind the optional `llm-gateway-compat-presets` service of
- * `dsh-llm-pi-ai`. A preset pins `openai-completions` compatibility facts for
- * one endpoint hostname, so a gateway pi-ai's URL detection does not know can
- * be described without touching the core adapter.
+ * Hostname-keyed gateway-compat preset registry: presets pin `openai-completions`
+ * compatibility facts for one endpoint hostname, so a gateway pi-ai's URL
+ * detection does not know can be described as data instead of code.
  */
 
-import type { LlmGatewayCompatPresets, PiAiCompatProfile } from '@deepseek-ai/dsh-llm-pi-ai'
+import type { GatewayCompat } from './compat.ts'
+
+/** Cordis service key; matches the core seam's key so the two interoperate. */
+export const LLM_GATEWAY_COMPAT_PRESETS = 'llm-gateway-compat-presets'
+
+/** The preset registry this plugin provides and the core adapter may consume. */
+export interface LlmGatewayCompatPresets {
+  /** Bumped on every registration and disposal; consumers key caches on it. */
+  readonly revision: number
+  /** Register one preset for a bare hostname or a `*.suffix` pattern; returns the disposer. */
+  register(hostname: string, compat: GatewayCompat): () => void
+  /** The most specific preset matching this endpoint, or `undefined`. */
+  match(baseURL: string): GatewayCompat | undefined
+}
 
 /** One hostname's valid shapes: a bare hostname or a `*.suffix` pattern. */
 const HOSTNAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
 
-/**
- * Normalize a registered hostname and fail loud on anything the registry
- * cannot match later.
- * @param hostname - the hostname as configured.
- * @returns the normalized lowercase hostname without a trailing dot.
- */
+/** Normalize a registered hostname and fail loud on shapes the registry cannot match later. */
 function normalizeHostname(hostname: string): string {
   const trimmed = hostname.trim().toLowerCase().replace(/\.+$/, '')
   if (trimmed.length === 0) throw new Error('dsh-gateway-presets: preset hostname must be non-empty')
@@ -47,20 +53,18 @@ function hostnameOf(baseURL: string): string | undefined {
 /**
  * Endpoint-hostname-keyed registry of gateway compat presets. An exact
  * hostname beats every wildcard; among wildcards the longest suffix beats
- * shorter ones. Each registration is a detached copy, and disposal removes
- * the preset again — both bumping {@link revision}, the signal consumers key
- * their caches on.
+ * shorter ones. Each registration is a detached copy, and disposal removes it.
  */
 export class HostnameCompatPresetRegistry implements LlmGatewayCompatPresets {
-  private readonly exact = new Map<string, PiAiCompatProfile>()
-  private readonly wildcard = new Map<string, PiAiCompatProfile>()
+  private readonly exact = new Map<string, GatewayCompat>()
+  private readonly wildcard = new Map<string, GatewayCompat>()
   private currentRevision = 0
 
   get revision(): number {
     return this.currentRevision
   }
 
-  register(hostname: string, compat: PiAiCompatProfile): () => void {
+  register(hostname: string, compat: GatewayCompat): () => void {
     const normalized = normalizeHostname(hostname)
     const wildcard = normalized.startsWith('*.')
     const key = wildcard ? normalized.slice(2) : normalized
@@ -69,7 +73,7 @@ export class HostnameCompatPresetRegistry implements LlmGatewayCompatPresets {
     }
     const frozen = Object.fromEntries(
       Object.entries(compat).filter(([, value]) => value !== undefined),
-    ) as PiAiCompatProfile
+    ) as GatewayCompat
     if (Object.keys(frozen).length === 0) {
       throw new Error(`dsh-gateway-presets: preset hostname "${hostname}" pins no compat fields`)
     }
@@ -81,12 +85,12 @@ export class HostnameCompatPresetRegistry implements LlmGatewayCompatPresets {
     }
   }
 
-  match(baseURL: string): PiAiCompatProfile | undefined {
+  match(baseURL: string): GatewayCompat | undefined {
     const hostname = hostnameOf(baseURL)
     if (hostname === undefined) return undefined
     const exact = this.exact.get(hostname)
     if (exact !== undefined) return exact
-    let best: { suffix: string; compat: PiAiCompatProfile } | undefined
+    let best: { suffix: string; compat: GatewayCompat } | undefined
     for (const [suffix, compat] of this.wildcard) {
       if (!hostname.endsWith(`.${suffix}`)) continue
       if (best === undefined || suffix.length > best.suffix.length) best = { suffix, compat }
